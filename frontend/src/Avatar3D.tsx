@@ -13,7 +13,9 @@ type AvatarModelProps = {
     isSpeaking: boolean
 }
 
-function AvatarModel({ isSpeaking }: AvatarModelProps) {
+function AvatarModel({
+    isSpeaking,
+}: AvatarModelProps) {
     const [vrm, setVrm] = useState<VRM | null>(null)
     const modelRef = useRef<THREE.Group>(null)
 
@@ -29,7 +31,9 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
             (gltf) => {
                 const loadedVrm = gltf.userData.vrm as VRM
 
-                VRMUtils.removeUnnecessaryVertices(gltf.scene)
+                VRMUtils.removeUnnecessaryVertices(
+                    gltf.scene
+                )
 
                 const box = new THREE.Box3().setFromObject(
                     loadedVrm.scene
@@ -41,18 +45,21 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
                 box.getSize(size)
                 box.getCenter(center)
 
-                const scale = 3.0 / size.y
+                const scale = 2.8 / size.y
 
                 loadedVrm.scene.rotation.y = Math.PI
                 loadedVrm.scene.scale.setScalar(scale)
 
                 loadedVrm.scene.position.set(
                     -center.x * scale,
-                    -center.y * scale - 0.95,
+                    -center.y * scale + 0.05,
                     -center.z * scale
                 )
 
-                console.log('Ava 3D model loaded successfully')
+                console.log(
+                    'Ava 3D model loaded successfully'
+                )
+
                 setVrm(loadedVrm)
             },
             undefined,
@@ -66,7 +73,9 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
     }, [])
 
     useFrame((state, delta) => {
-        if (!vrm) return
+        if (!vrm) {
+            return
+        }
 
         vrm.update(delta)
 
@@ -77,18 +86,25 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
                 Math.sin(time * 1.2) * 0.012
         }
 
-        // Kolları aşağı indir
         const leftUpperArm =
-            vrm.humanoid?.getNormalizedBoneNode('leftUpperArm')
+            vrm.humanoid?.getNormalizedBoneNode(
+                'leftUpperArm'
+            )
 
         const rightUpperArm =
-            vrm.humanoid?.getNormalizedBoneNode('rightUpperArm')
+            vrm.humanoid?.getNormalizedBoneNode(
+                'rightUpperArm'
+            )
 
         const leftLowerArm =
-            vrm.humanoid?.getNormalizedBoneNode('leftLowerArm')
+            vrm.humanoid?.getNormalizedBoneNode(
+                'leftLowerArm'
+            )
 
         const rightLowerArm =
-            vrm.humanoid?.getNormalizedBoneNode('rightLowerArm')
+            vrm.humanoid?.getNormalizedBoneNode(
+                'rightLowerArm'
+            )
 
         if (leftUpperArm) {
             leftUpperArm.rotation.z =
@@ -110,29 +126,33 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
             rightLowerArm.rotation.z = -0.08
         }
 
-        // Hafif baş hareketi
         const head =
             vrm.humanoid?.getNormalizedBoneNode('head')
 
         if (head) {
-            head.rotation.y = Math.sin(time * 0.6) * 0.035
-            head.rotation.x = Math.sin(time * 0.45) * 0.018
+            head.rotation.y =
+                Math.sin(time * 0.6) * 0.035
+
+            head.rotation.x =
+                Math.sin(time * 0.45) * 0.018
         }
 
         if (vrm.expressionManager) {
-            // Göz kırpma
             const blinkCycle = time % 4
 
             const blink =
                 blinkCycle > 3.8
                     ? Math.sin(
-                        ((blinkCycle - 3.8) / 0.2) * Math.PI
+                        ((blinkCycle - 3.8) / 0.2) *
+                        Math.PI
                     )
                     : 0
 
-            vrm.expressionManager.setValue('blink', blink)
+            vrm.expressionManager.setValue(
+                'blink',
+                blink
+            )
 
-            // Kaş hareketi
             const browMovement = isSpeaking
                 ? Math.abs(Math.sin(time * 2.2)) * 0.25
                 : Math.abs(Math.sin(time * 0.8)) * 0.08
@@ -152,11 +172,12 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
                 browMovement * 0.6
             )
 
-            // Konuşurken ağız hareketi
             if (isSpeaking) {
                 vrm.expressionManager.setValue(
                     'aa',
-                    0.25 + Math.abs(Math.sin(time * 10)) * 0.55
+                    0.25 +
+                    Math.abs(Math.sin(time * 10)) *
+                    0.55
                 )
 
                 vrm.expressionManager.setValue(
@@ -164,8 +185,15 @@ function AvatarModel({ isSpeaking }: AvatarModelProps) {
                     Math.abs(Math.sin(time * 7)) * 0.3
                 )
             } else {
-                vrm.expressionManager.setValue('aa', 0)
-                vrm.expressionManager.setValue('ih', 0)
+                vrm.expressionManager.setValue(
+                    'aa',
+                    0
+                )
+
+                vrm.expressionManager.setValue(
+                    'ih',
+                    0
+                )
             }
         }
     })
@@ -192,8 +220,8 @@ export default function Avatar3D({
         <div className="avatar-3d-container">
             <Canvas
                 camera={{
-                    position: [0, 0.05, 2.25],
-                    fov: 28,
+                    position: [0, 0.25, 5],
+                    fov: 32,
                 }}
             >
                 <color
@@ -214,12 +242,15 @@ export default function Avatar3D({
                     color="#9ecbff"
                 />
 
-                <AvatarModel isSpeaking={isSpeaking} />
+                <AvatarModel
+                    isSpeaking={isSpeaking}
+                />
 
                 <OrbitControls
                     enableZoom={false}
                     enablePan={false}
                     enableRotate={false}
+                    target={[0, 0.1, 0]}
                 />
             </Canvas>
         </div>
