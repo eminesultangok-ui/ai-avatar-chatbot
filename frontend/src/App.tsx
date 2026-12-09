@@ -94,7 +94,7 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'bot',
-      text: 'Hello, I am Ava. How can I help you today?',
+      text: 'Hi, I am Ava. How can I help you today?',
     },
   ])
 
@@ -169,6 +169,16 @@ function App() {
       return
     }
 
+    const conversationHistory = messages.map(
+      (item) => ({
+        role:
+          item.sender === 'bot'
+            ? 'assistant'
+            : 'user',
+        text: item.text,
+      })
+    )
+
     setMessages((current) => [
       ...current,
       {
@@ -191,6 +201,7 @@ function App() {
           body: JSON.stringify({
             message: cleanMessage,
             language,
+            history: conversationHistory,
           }),
         }
       )
@@ -293,7 +304,7 @@ function App() {
       <header className="topbar">
         <div>
           <h1>Ava</h1>
-          <p>AI Customer Support Assistant</p>
+          <p>General AI Assistant</p>
         </div>
 
         <div className="topbar-actions">
@@ -348,8 +359,7 @@ function App() {
           <h2>Ava is ready</h2>
 
           <p className="avatar-description">
-            Your personal visual AI customer service
-            assistant
+            Your personal visual AI assistant
           </p>
 
           <div className="availability">
@@ -372,8 +382,7 @@ function App() {
             <div>
               <h2>How can I help you?</h2>
               <p>
-                Ask Ava anything about your account or
-                services.
+                Ask Ava anything.
               </p>
             </div>
 
@@ -431,31 +440,31 @@ function App() {
               <button
                 onClick={() =>
                   sendMessage(
-                    'I need help changing my appointment.'
+                    'Can you explain an interesting topic to me?'
                   )
                 }
               >
-                📅 Change appointment
+                💡 Explain something
               </button>
 
               <button
                 onClick={() =>
                   sendMessage(
-                    'I need help with my account.'
+                    'Help me plan my day.'
                   )
                 }
               >
-                🔐 Account support
+                🗓 Help me plan
               </button>
 
               <button
                 onClick={() =>
                   sendMessage(
-                    'I would like to speak to a person.'
+                    'Help me write a professional message.'
                   )
                 }
               >
-                👤 Speak to a person
+                ✍️ Help me write
               </button>
             </div>
           </div>
