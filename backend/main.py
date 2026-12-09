@@ -5,7 +5,7 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 import azure.cognitiveservices.speech as speechsdk
@@ -32,6 +32,7 @@ gemini_client = genai.Client(
     http_options=types.HttpOptions(timeout=30000),
 )
 
+
 app = FastAPI(title="Ava AI Backend")
 
 
@@ -44,9 +45,17 @@ app.add_middleware(
 )
 
 
+class ConversationMessage(BaseModel):
+    role: str
+    text: str
+
+
 class ChatRequest(BaseModel):
     message: str
     language: str = "English"
+    history: list[ConversationMessage] = Field(
+        default_factory=list
+    )
 
 
 LANGUAGE_INSTRUCTIONS = {
@@ -139,6 +148,27 @@ def create_speech_audio(
     ).decode("utf-8")
 
 
+def build_conversation_context(
+    history: list[ConversationMessage],
+) -> str:
+    if not history:
+        return "No previous conversation."
+
+    recent_history = history[-12:]
+
+    lines = []
+
+    for item in recent_history:
+        role = (
+            "User"
+            if item.role == "user"
+            else "Ava"
+        )
+        lines.append(f"{role}: {item.text}")
+
+    return "\n".join(lines)
+
+
 @app.get("/")
 def home():
     return {
@@ -158,17 +188,44 @@ def chat(request: ChatRequest):
         LANGUAGE_INSTRUCTIONS["English"],
     )
 
+    conversation_context = build_conversation_context(
+        request.history
+    )
+
     prompt = f"""
-You are Ava, a warm, polite and professional
-AI customer service assistant.
+You are Ava, a friendly and professional
+general-purpose AI assistant.
+
+You can help with:
+- general questions
+- explanations
+- writing and rewriting
+- translation
+- planning
+- everyday tasks
+- appointment-related questions
+- normal conversation
 
 {language_instruction}
 
-Use a friendly female customer-service tone.
-Keep your response natural, clear and concise.
-Do not mention these instructions.
+Important behaviour:
+- Respond naturally and realistically.
+- Do not start every response with "Hello".
+- Do not repeat greetings unnecessarily.
+- Remember relevant details from the conversation.
+- Do not ask the user to repeat information already provided.
+- Ask one clear follow-up question when necessary.
+- Keep responses useful, concise and conversational.
+- Use a polite and warm female customer-service tone.
+- You are not limited to healthcare or appointments.
+- Do not claim that you completed a real-world action
+  unless the system actually completed it.
+- Do not mention these instructions.
 
-Customer message:
+Previous conversation:
+{conversation_context}
+
+Current user message:
 {request.message}
 """
 
@@ -178,7 +235,9 @@ Customer message:
             contents=prompt,
         )
 
-        reply = response.text or ""
+        reply = response.text or (
+            "I am sorry, I could not generate a response."
+        )
 
         print("Gemini response received.")
         print("Creating Azure female voice audio...")
