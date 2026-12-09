@@ -592,3 +592,47 @@ button {
     height: 190px;
   }
 }
+
+.video-stage {
+  min-height: 430px;
+  padding: 34px 48px;
+  gap: 55px;
+}
+
+.large-avatar {
+  width: 380px;
+  height: 380px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #292929;
+}
+
+.large-avatar canvas {
+  width: 100% !important;
+  height: 100% !important;
+  transform: scale(1.65);
+  transform-origin: center top;
+}
+
+.video-info h2 {
+  font-size: 32px;
+}
+
+.video-info p {
+  font-size: 17px;
+}
+
+@media (max-width: 700px) {
+  .video-stage {
+    padding: 25px 18px;
+  }
+
+  .large-avatar {
+    width: 320px;
+    height: 320px;
+  }
+
+  .large-avatar canvas {
+    transform: scale(1.5);
+  }
+}
