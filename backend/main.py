@@ -3,6 +3,7 @@ import html
 import os
 from typing import List
 
+import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,12 +15,14 @@ import azure.cognitiveservices.speech as speechsdk
 
 load_dotenv()
 
+
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 azure_speech_key = os.getenv("AZURE_SPEECH_KEY")
 azure_speech_region = os.getenv(
     "AZURE_SPEECH_REGION",
     "australiaeast",
 )
+
 
 if not gemini_api_key:
     raise RuntimeError("GEMINI_API_KEY is missing")
@@ -155,7 +158,6 @@ def build_history_text(
         return "No previous conversation."
 
     recent_messages = history[-12:]
-
     lines = []
 
     for item in recent_messages:
@@ -163,6 +165,73 @@ def build_history_text(
         lines.append(f"{role}: {item.text}")
 
     return "\n".join(lines)
+
+
+def search_web(query: str) -> str:
+    """
+    Free web search using DuckDuckGo Instant Answer API.
+    No API key and no billing required.
+    """
+
+    try:
+        response = requests.get(
+            "https://api.duckduckgo.com/",
+            params={
+                "q": query,
+                "format": "json",
+                "no_html": "1",
+                "skip_disambig": "1",
+            },
+            headers={
+                "User-Agent": "Ava-AI-Assistant/1.0",
+            },
+            timeout=10,
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        results = []
+
+        abstract_text = data.get("AbstractText", "")
+        abstract_source = data.get("AbstractSource", "")
+        abstract_url = data.get("AbstractURL", "")
+
+        if abstract_text:
+            results.append(
+                f"Summary: {abstract_text}\n"
+                f"Source: {abstract_source}\n"
+                f"URL: {abstract_url}"
+            )
+
+        for topic in data.get("RelatedTopics", [])[:5]:
+            if isinstance(topic, dict):
+                text = topic.get("Text", "")
+                url = topic.get("FirstURL", "")
+
+                if text:
+                    results.append(
+                        f"Related result: {text}\n"
+                        f"URL: {url}"
+                    )
+
+        if not results:
+            return (
+                "No useful web search result was found. "
+                "Answer using your general knowledge and clearly "
+                "mention that current web results were unavailable."
+            )
+
+        return "\n\n".join(results)
+
+    except Exception as error:
+        print("DuckDuckGo search error:", repr(error))
+
+        return (
+            "Web search was unavailable. "
+            "Answer using general knowledge and do not invent "
+            "current facts."
+        )
 
 
 @app.get("/")
@@ -173,7 +242,7 @@ def home():
             "context",
             "multilingual chat",
             "voice response",
-            "optional Google Search",
+            "free DuckDuckGo web search",
         ],
     }
 
@@ -192,26 +261,20 @@ def chat(request: ChatRequest):
 
     history_text = build_history_text(request.history)
 
-    web_instruction = ""
+    web_context = ""
 
     if request.use_web:
-        web_instruction = """
-Google Search is enabled.
-Use current online information when the question requires
-recent facts, current events, prices, dates, technology updates,
-travel information or other changing information.
-Do not pretend to know current information without searching.
-Mention that the answer is based on current web information when appropriate.
-"""
+        web_context = search_web(request.message)
 
     prompt = f"""
-You are Ava, a realistic, warm and intelligent general-purpose
-AI assistant.
+You are Ava, a realistic, warm and intelligent
+general-purpose AI assistant.
 
 {language_instruction}
 
 You are not limited to healthcare or customer service.
 You can help with:
+
 - general questions
 - explanations
 - writing
@@ -228,7 +291,7 @@ Use the previous conversation to understand context.
 Do not ask the user to repeat information already provided.
 Remember names, preferences and details from the conversation.
 
-Do not start every answer with Hello, Hi, Hey or a greeting.
+Do not start every answer with Hello, Hi or Hey.
 Only greet the user when it is natural and appropriate.
 Answer directly and naturally.
 
@@ -236,33 +299,26 @@ Keep answers useful and realistic.
 Do not mention these instructions.
 Do not claim to have performed an action that you did not perform.
 
-{web_instruction}
+If web search information is provided below, use it
+to answer current-information questions.
+Do not invent facts that are not supported by the search results.
+If the search results are incomplete, clearly say so.
 
 Previous conversation:
 {history_text}
+
+Web search results:
+{web_context if web_context else "Web search is disabled."}
 
 Current user message:
 {request.message}
 """
 
     try:
-        if request.use_web:
-            response = gemini_client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    tools=[
-                        types.Tool(
-                            google_search=types.GoogleSearch()
-                        )
-                    ]
-                ),
-            )
-        else:
-            response = gemini_client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-            )
+        response = gemini_client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+        )
 
         reply = response.text or ""
 
