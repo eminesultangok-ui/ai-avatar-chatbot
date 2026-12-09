@@ -52,7 +52,7 @@ function AvatarModel({
 
                 loadedVrm.scene.position.set(
                     -center.x * scale,
-                    -center.y * scale + 0.95,
+                    -center.y * scale + 0.15,
                     -center.z * scale
                 )
 
