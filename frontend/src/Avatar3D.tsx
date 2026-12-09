@@ -45,7 +45,7 @@ function AvatarModel({
                 box.getSize(size)
                 box.getCenter(center)
 
-                const scale = 2.8 / size.y
+                const scale = 4.8 / size.y
 
                 loadedVrm.scene.rotation.y = Math.PI
                 loadedVrm.scene.scale.setScalar(scale)
@@ -221,7 +221,7 @@ export default function Avatar3D({
             <Canvas
                 camera={{
                     position: [0, 0.25, 5],
-                    fov: 32,
+                    fov: 38,
                 }}
             >
                 <color
