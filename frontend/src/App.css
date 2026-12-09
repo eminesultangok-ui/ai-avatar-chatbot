@@ -636,3 +636,32 @@ button {
     transform: scale(1.5);
   }
 }
+
+.video-stage {
+  min-height: 290px;
+  padding: 24px;
+  gap: 35px;
+}
+
+.large-avatar {
+  width: 240px;
+  height: 240px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #292929;
+}
+
+.large-avatar canvas {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  transform-origin: initial !important;
+}
+
+.video-info h2 {
+  font-size: 24px;
+}
+
+.video-info p {
+  font-size: 15px;
+}
