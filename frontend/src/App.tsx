@@ -98,6 +98,15 @@ function getErrorMessage(language: Language) {
   return 'Sorry, I could not connect to Ava right now.'
 }
 
+function removeRepeatedGreeting(text: string) {
+  const cleaned = text.replace(
+    /^(hello there|hi there|hello|hi|hey)[!,.:\s-]*/i,
+    ''
+  )
+
+  return cleaned.trim() || text
+}
+
 function createChatTitle(message: string) {
   const text = message.toLowerCase()
 
@@ -286,7 +295,9 @@ function App() {
         ...current,
         {
           sender: 'bot',
-          text: data.reply,
+          text: removeRepeatedGreeting(
+            data.reply
+          ),
         },
       ])
 
@@ -558,7 +569,9 @@ function App() {
           <div className="view-mode-switch">
             <button
               className={
-                viewMode === 'chat' ? 'selected' : ''
+                viewMode === 'chat'
+                  ? 'selected'
+                  : ''
               }
               onClick={() => setViewMode('chat')}
             >
@@ -567,7 +580,9 @@ function App() {
 
             <button
               className={
-                viewMode === 'video' ? 'selected' : ''
+                viewMode === 'video'
+                  ? 'selected'
+                  : ''
               }
               onClick={() => setViewMode('video')}
             >
@@ -586,6 +601,7 @@ function App() {
 
             <div className="video-info">
               <h2>Ava is ready</h2>
+
               <p>
                 Speak naturally with your visual AI
                 assistant.
@@ -613,6 +629,7 @@ function App() {
 
             <div>
               <strong>Ava is ready to help</strong>
+
               <p>
                 Ask questions, write, plan, learn or explore
                 ideas.
