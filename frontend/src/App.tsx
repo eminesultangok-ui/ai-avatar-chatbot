@@ -96,6 +96,59 @@ function getErrorMessage(language: Language) {
   return 'Sorry, I could not connect to Ava right now.'
 }
 
+function createChatTitle(message: string) {
+  const text = message.toLowerCase()
+
+  if (
+    text.includes('write') ||
+    text.includes('email') ||
+    text.includes('message') ||
+    text.includes('yaz')
+  ) {
+    return 'Writing assistance'
+  }
+
+  if (
+    text.includes('plan') ||
+    text.includes('schedule') ||
+    text.includes('organize') ||
+    text.includes('planla')
+  ) {
+    return 'Planning and organisation'
+  }
+
+  if (
+    text.includes('explain') ||
+    text.includes('what is') ||
+    text.includes('how does') ||
+    text.includes('açıkla') ||
+    text.includes('nedir')
+  ) {
+    return 'Topic explanation'
+  }
+
+  if (
+    text.includes('learn') ||
+    text.includes('study') ||
+    text.includes('öğren') ||
+    text.includes('ders')
+  ) {
+    return 'Learning support'
+  }
+
+  const words = message
+    .replace(/[?.!,]/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 5)
+
+  if (words.length === 0) {
+    return 'New conversation'
+  }
+
+  return words.join(' ')
+}
+
 function App() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -150,7 +203,6 @@ function App() {
     audioBase64: string
   ) => {
     if (!audioBase64) {
-      console.warn('No audio received from Azure.')
       return
     }
 
@@ -175,7 +227,6 @@ function App() {
 
     audio.onerror = () => {
       setIsSpeaking(false)
-      console.error('Azure audio could not be played.')
     }
 
     try {
@@ -331,15 +382,12 @@ function App() {
     )
 
     if (userMessages.length > 0) {
-      const firstMessage = userMessages[0].text
-
       setSavedConversations((current) => [
         {
           id: Date.now(),
-          title:
-            firstMessage.length > 35
-              ? `${firstMessage.slice(0, 35)}...`
-              : firstMessage,
+          title: createChatTitle(
+            userMessages[0].text
+          ),
           messages,
         },
         ...current,
@@ -378,6 +426,57 @@ function App() {
     setIsListening(false)
     setInput('')
     setMessages(conversation.messages)
+  }
+
+  const renameConversation = (
+    conversationId: number
+  ) => {
+    const conversation =
+      savedConversations.find(
+        (item) => item.id === conversationId
+      )
+
+    if (!conversation) {
+      return
+    }
+
+    const newTitle = window.prompt(
+      'Enter a new chat name:',
+      conversation.title
+    )
+
+    if (!newTitle?.trim()) {
+      return
+    }
+
+    setSavedConversations((current) =>
+      current.map((item) =>
+        item.id === conversationId
+          ? {
+              ...item,
+              title: newTitle.trim(),
+            }
+          : item
+      )
+    )
+  }
+
+  const deleteConversation = (
+    conversationId: number
+  ) => {
+    const confirmed = window.confirm(
+      'Delete this conversation?'
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setSavedConversations((current) =>
+      current.filter(
+        (item) => item.id !== conversationId
+      )
+    )
   }
 
   return (
@@ -481,50 +580,51 @@ function App() {
           </div>
 
           {savedConversations.length > 0 && (
-            <div
-              style={{
-                padding: '16px 24px',
-                borderBottom: '1px solid #edf1f7',
-              }}
-            >
-              <p
-                style={{
-                  margin: '0 0 10px',
-                  color: '#8b9ab2',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  letterSpacing: '1px',
-                }}
-              >
+            <div className="conversation-history">
+              <p className="history-title">
                 PREVIOUS CHATS
               </p>
 
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                }}
-              >
+              <div className="conversation-list">
                 {savedConversations.map(
                   (conversation) => (
-                    <button
+                    <div
+                      className="conversation-item"
                       key={conversation.id}
-                      onClick={() =>
-                        openConversation(conversation)
-                      }
-                      style={{
-                        border: '1px solid #d8e0ef',
-                        background: '#ffffff',
-                        color: '#345486',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        fontSize: '13px',
-                      }}
                     >
-                      {conversation.title}
-                    </button>
+                      <button
+                        className="conversation-link"
+                        onClick={() =>
+                          openConversation(
+                            conversation
+                          )
+                        }
+                      >
+                        {conversation.title}
+                      </button>
+
+                      <button
+                        className="rename-button"
+                        onClick={() =>
+                          renameConversation(
+                            conversation.id
+                          )
+                        }
+                      >
+                        Rename
+                      </button>
+
+                      <button
+                        className="delete-button"
+                        onClick={() =>
+                          deleteConversation(
+                            conversation.id
+                          )
+                        }
+                      >
+                        Delete
+                      </button>
+                    </div>
                   )
                 )}
               </div>
@@ -610,8 +710,9 @@ function App() {
 
           <div className="input-area">
             <button
-              className={`voice-input-button ${isListening ? 'active' : ''
-                }`}
+              className={`voice-input-button ${
+                isListening ? 'active' : ''
+              }`}
               onClick={startListening}
             >
               {isListening ? '⏹' : '🎙'}

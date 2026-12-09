@@ -545,3 +545,73 @@
 .new-chat-button:hover {
   background: #eef4ff;
 }
+
+.chat-heading-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.conversation-history {
+  padding: 16px 24px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.history-title {
+  margin: 0 0 10px;
+  color: #8b9ab2;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.conversation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.conversation-link {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #345486;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.conversation-link:hover {
+  background: #eef4ff;
+}
+
+.rename-button,
+.delete-button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 6px;
+}
+
+.rename-button {
+  color: #345486;
+}
+
+.delete-button {
+  color: #b34d4d;
+}
+
+.rename-button:hover,
+.delete-button:hover {
+  text-decoration: underline;
+}
