@@ -299,6 +299,27 @@ function App() {
     setLanguage(newLanguage)
   }
 
+  const startNewChat = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+    }
+
+    recognitionRef.current?.stop()
+
+    setIsSpeaking(false)
+    setIsListening(false)
+    setIsThinking(false)
+    setInput('')
+
+    setMessages([
+      {
+        sender: 'bot',
+        text: 'Sure — what would you like to talk about?',
+      },
+    ])
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -381,14 +402,21 @@ function App() {
           <div className="chat-heading">
             <div>
               <h2>How can I help you?</h2>
-              <p>
-                Ask Ava anything.
-              </p>
+              <p>Ask Ava anything.</p>
             </div>
 
-            <div className="secure-chat">
-              <span>•</span>
-              Secure chat
+            <div className="chat-heading-actions">
+              <div className="secure-chat">
+                <span>•</span>
+                Secure chat
+              </div>
+
+              <button
+                className="new-chat-button"
+                onClick={startNewChat}
+              >
+                + New chat
+              </button>
             </div>
           </div>
 
