@@ -50,14 +50,14 @@ declare global {
 
 const languages: LanguageOption[] = [
   {
-    value: 'Turkish',
-    label: 'Türkçe',
-    speechCode: 'tr-TR',
-  },
-  {
     value: 'English',
     label: 'English',
     speechCode: 'en-US',
+  },
+  {
+    value: 'Turkish',
+    label: 'Türkçe',
+    speechCode: 'tr-TR',
   },
   {
     value: 'Italian',
@@ -142,11 +142,9 @@ function createChatTitle(message: string) {
     .filter(Boolean)
     .slice(0, 5)
 
-  if (words.length === 0) {
-    return 'New conversation'
-  }
-
-  return words.join(' ')
+  return words.length > 0
+    ? words.join(' ')
+    : 'New conversation'
 }
 
 function App() {
@@ -361,21 +359,6 @@ function App() {
     recognition.start()
   }
 
-  const changeLanguage = (
-    newLanguage: Language
-  ) => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current.currentTime = 0
-    }
-
-    recognitionRef.current?.stop()
-
-    setIsSpeaking(false)
-    setIsListening(false)
-    setLanguage(newLanguage)
-  }
-
   const startNewChat = () => {
     const userMessages = messages.filter(
       (message) => message.sender === 'user'
@@ -394,11 +377,7 @@ function App() {
       ])
     }
 
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current.currentTime = 0
-    }
-
+    audioRef.current?.pause()
     recognitionRef.current?.stop()
 
     setIsSpeaking(false)
@@ -417,11 +396,7 @@ function App() {
   const openConversation = (
     conversation: Conversation
   ) => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current.currentTime = 0
-    }
-
+    audioRef.current?.pause()
     setIsSpeaking(false)
     setIsListening(false)
     setInput('')
@@ -453,9 +428,9 @@ function App() {
       current.map((item) =>
         item.id === conversationId
           ? {
-              ...item,
-              title: newTitle.trim(),
-            }
+            ...item,
+            title: newTitle.trim(),
+          }
           : item
       )
     )
@@ -480,242 +455,218 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div>
-          <h1>Ava</h1>
-          <p>General AI Assistant</p>
-        </div>
-
-        <div className="topbar-actions">
-          <label
-            htmlFor="language-select"
-            className="language-label"
-          >
-            Language
-          </label>
-
-          <select
-            id="language-select"
-            className="language-select"
-            value={language}
-            onChange={(event) =>
-              changeLanguage(
-                event.target.value as Language
-              )
-            }
-          >
-            {languages.map((item) => (
-              <option
-                key={item.value}
-                value={item.value}
-              >
-                {item.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="online-status">
-            <span />
-            Online
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-icon">A</div>
+          <div>
+            <h1>Ava</h1>
+            <span>AI Assistant</span>
           </div>
         </div>
-      </header>
 
-      <section className="main-content">
-        <aside className="avatar-panel">
-          <div className="assistant-label">
-            YOUR DIGITAL ASSISTANT
-          </div>
+        <button
+          className="new-chat-sidebar"
+          onClick={startNewChat}
+        >
+          <span>＋</span>
+          New chat
+        </button>
 
-          <div className="avatar-wrapper">
-            <Avatar3D
-              isSpeaking={isSpeaking || isThinking}
-            />
+        <div className="sidebar-section-title">
+          Conversations
+        </div>
 
-            <div className="ai-badge">AI</div>
-          </div>
-
-          <h2>Ava is ready</h2>
-
-          <p className="avatar-description">
-            Your personal visual AI assistant
-          </p>
-
-          <div className="availability">
-            <span>✓</span>
-            Available to help
-          </div>
-
-          <button
-            className="talk-button"
-            onClick={startListening}
-          >
-            {isListening
-              ? '⏹ Stop listening'
-              : '🎙 Talk to Ava'}
-          </button>
-        </aside>
-
-        <section className="chat-panel">
-          <div className="chat-heading">
-            <div>
-              <h2>How can I help you?</h2>
-              <p>Ask Ava anything.</p>
-            </div>
-
-            <div className="chat-heading-actions">
-              <div className="secure-chat">
-                <span>•</span>
-                Secure chat
-              </div>
-
-              <button
-                className="new-chat-button"
-                onClick={startNewChat}
-              >
-                + New chat
-              </button>
-            </div>
-          </div>
-
-          {savedConversations.length > 0 && (
-            <div className="conversation-history">
-              <p className="history-title">
-                PREVIOUS CHATS
-              </p>
-
-              <div className="conversation-list">
-                {savedConversations.map(
-                  (conversation) => (
-                    <div
-                      className="conversation-item"
-                      key={conversation.id}
-                    >
-                      <button
-                        className="conversation-link"
-                        onClick={() =>
-                          openConversation(
-                            conversation
-                          )
-                        }
-                      >
-                        {conversation.title}
-                      </button>
-
-                      <button
-                        className="rename-button"
-                        onClick={() =>
-                          renameConversation(
-                            conversation.id
-                          )
-                        }
-                      >
-                        Rename
-                      </button>
-
-                      <button
-                        className="delete-button"
-                        onClick={() =>
-                          deleteConversation(
-                            conversation.id
-                          )
-                        }
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )
-                )}
-              </div>
+        <div className="sidebar-conversations">
+          {savedConversations.length === 0 && (
+            <div className="empty-conversations">
+              No previous chats yet
             </div>
           )}
 
-          <div className="messages-area">
-            {messages.map((message, index) => (
+          {savedConversations.map(
+            (conversation) => (
               <div
-                key={`${message.sender}-${index}`}
-                className={`message-row ${message.sender}`}
+                className="sidebar-chat-row"
+                key={conversation.id}
               >
-                {message.sender === 'bot' && (
-                  <div className="message-avatar">A</div>
-                )}
+                <button
+                  className="sidebar-chat-link"
+                  onClick={() =>
+                    openConversation(conversation)
+                  }
+                >
+                  <span className="chat-icon">▱</span>
+                  <span>{conversation.title}</span>
+                </button>
 
-                <div className="message-content">
-                  <div className="message-name">
-                    {message.sender === 'bot'
-                      ? 'Ava'
-                      : 'You'}
-                  </div>
+                <div className="chat-actions">
+                  <button
+                    onClick={() =>
+                      renameConversation(
+                        conversation.id
+                      )
+                    }
+                    title="Rename"
+                  >
+                    ⋯
+                  </button>
 
-                  <div className="message-bubble">
-                    {message.text}
-                  </div>
+                  <button
+                    onClick={() =>
+                      deleteConversation(
+                        conversation.id
+                      )
+                    }
+                    title="Delete"
+                  >
+                    ×
+                  </button>
                 </div>
               </div>
-            ))}
+            )
+          )}
+        </div>
 
-            {isThinking && (
-              <div className="message-row bot">
-                <div className="message-avatar">A</div>
+        <div className="sidebar-footer">
+          <div className="language-row">
+            <span>Language</span>
 
-                <div className="message-content">
-                  <div className="message-name">Ava</div>
-
-                  <div className="message-bubble typing">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="quick-options">
-            <p>QUICK OPTIONS</p>
-
-            <div className="quick-buttons">
-              <button
-                onClick={() =>
-                  sendMessage(
-                    'Can you explain an interesting topic to me?'
-                  )
-                }
-              >
-                💡 Explain something
-              </button>
-
-              <button
-                onClick={() =>
-                  sendMessage(
-                    'Help me plan my day.'
-                  )
-                }
-              >
-                🗓 Help me plan
-              </button>
-
-              <button
-                onClick={() =>
-                  sendMessage(
-                    'Help me write a professional message.'
-                  )
-                }
-              >
-                ✍️ Help me write
-              </button>
-            </div>
-          </div>
-
-          <div className="input-area">
-            <button
-              className={`voice-input-button ${
-                isListening ? 'active' : ''
-              }`}
-              onClick={startListening}
+            <select
+              value={language}
+              onChange={(event) =>
+                setLanguage(
+                  event.target.value as Language
+                )
+              }
             >
-              {isListening ? '⏹' : '🎙'}
+              {languages.map((item) => (
+                <option
+                  key={item.value}
+                  value={item.value}
+                >
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="online-row">
+            <span className="online-dot" />
+            Ava is online
+          </div>
+        </div>
+      </aside>
+
+      <main className="chat-main">
+        <header className="chat-header">
+          <div>
+            <h2>Ava</h2>
+            <p>General AI Assistant</p>
+          </div>
+
+          <div className="header-status">
+            <span className="online-dot" />
+            Secure chat
+          </div>
+        </header>
+
+        <div className="avatar-strip">
+          <div className="mini-avatar">
+            <Avatar3D
+              isSpeaking={isSpeaking || isThinking}
+            />
+          </div>
+
+          <div>
+            <strong>Ava is ready to help</strong>
+            <p>
+              Ask questions, write, plan, learn or explore
+              ideas.
+            </p>
+          </div>
+        </div>
+
+        <section className="messages-area">
+          {messages.map((message, index) => (
+            <div
+              key={`${message.sender}-${index}`}
+              className={`message-row ${message.sender}`}
+            >
+              {message.sender === 'bot' && (
+                <div className="message-avatar">A</div>
+              )}
+
+              <div className="message-content">
+                <div className="message-name">
+                  {message.sender === 'bot'
+                    ? 'Ava'
+                    : 'You'}
+                </div>
+
+                <div className="message-bubble">
+                  {message.text}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {isThinking && (
+            <div className="message-row bot">
+              <div className="message-avatar">A</div>
+
+              <div className="message-content">
+                <div className="message-name">Ava</div>
+
+                <div className="message-bubble typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="quick-options">
+          <button
+            onClick={() =>
+              sendMessage(
+                'Can you explain an interesting topic to me?'
+              )
+            }
+          >
+            Explain something
+          </button>
+
+          <button
+            onClick={() =>
+              sendMessage('Help me plan my day.')
+            }
+          >
+            Help me plan
+          </button>
+
+          <button
+            onClick={() =>
+              sendMessage(
+                'Help me write a professional message.'
+              )
+            }
+          >
+            Help me write
+          </button>
+        </div>
+
+        <div className="composer-wrapper">
+          <div className="composer">
+            <button
+              className={`voice-button ${isListening ? 'active' : ''
+                }`}
+              onClick={startListening}
+              title="Voice input"
+            >
+              {isListening ? '■' : '🎙'}
             </button>
 
             <input
@@ -724,7 +675,7 @@ function App() {
               placeholder={
                 isListening
                   ? 'Listening...'
-                  : 'Type your message here...'
+                  : 'Message Ava...'
               }
               onChange={(event) =>
                 setInput(event.target.value)
@@ -737,20 +688,23 @@ function App() {
             />
 
             <button
+              className="send-button"
               onClick={() => sendMessage()}
-              disabled={isThinking || !input.trim()}
+              disabled={
+                isThinking || !input.trim()
+              }
             >
-              Send →
+              ↑
             </button>
           </div>
 
           <p className="disclaimer">
-            Ava may make mistakes. Please verify important
+            Ava can make mistakes. Check important
             information.
           </p>
-        </section>
-      </section>
-    </main>
+        </div>
+      </main>
+    </div>
   )
 }
 
