@@ -1,10 +1,16 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Avatar3D from './Avatar3D'
 import './App.css'
 
 type Message = {
   sender: 'bot' | 'user'
   text: string
+}
+
+type Conversation = {
+  id: number
+  title: string
+  messages: Message[]
 }
 
 type Language =
@@ -98,6 +104,19 @@ function App() {
     },
   ])
 
+  const [savedConversations, setSavedConversations] =
+    useState<Conversation[]>(() => {
+      try {
+        const saved = localStorage.getItem(
+          'ava-conversations'
+        )
+
+        return saved ? JSON.parse(saved) : []
+      } catch {
+        return []
+      }
+    })
+
   const [input, setInput] = useState('')
   const [isThinking, setIsThinking] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
@@ -109,6 +128,13 @@ function App() {
     useRef<SpeechRecognitionInstance | null>(null)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    localStorage.setItem(
+      'ava-conversations',
+      JSON.stringify(savedConversations)
+    )
+  }, [savedConversations])
 
   const getSpeechCode = (
     selectedLanguage: Language
@@ -300,6 +326,26 @@ function App() {
   }
 
   const startNewChat = () => {
+    const userMessages = messages.filter(
+      (message) => message.sender === 'user'
+    )
+
+    if (userMessages.length > 0) {
+      const firstMessage = userMessages[0].text
+
+      setSavedConversations((current) => [
+        {
+          id: Date.now(),
+          title:
+            firstMessage.length > 35
+              ? `${firstMessage.slice(0, 35)}...`
+              : firstMessage,
+          messages,
+        },
+        ...current,
+      ])
+    }
+
     if (audioRef.current) {
       audioRef.current.pause()
       audioRef.current.currentTime = 0
@@ -318,6 +364,20 @@ function App() {
         text: 'Sure — what would you like to talk about?',
       },
     ])
+  }
+
+  const openConversation = (
+    conversation: Conversation
+  ) => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+    }
+
+    setIsSpeaking(false)
+    setIsListening(false)
+    setInput('')
+    setMessages(conversation.messages)
   }
 
   return (
@@ -419,6 +479,57 @@ function App() {
               </button>
             </div>
           </div>
+
+          {savedConversations.length > 0 && (
+            <div
+              style={{
+                padding: '16px 24px',
+                borderBottom: '1px solid #edf1f7',
+              }}
+            >
+              <p
+                style={{
+                  margin: '0 0 10px',
+                  color: '#8b9ab2',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  letterSpacing: '1px',
+                }}
+              >
+                PREVIOUS CHATS
+              </p>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                {savedConversations.map(
+                  (conversation) => (
+                    <button
+                      key={conversation.id}
+                      onClick={() =>
+                        openConversation(conversation)
+                      }
+                      style={{
+                        border: '1px solid #d8e0ef',
+                        background: '#ffffff',
+                        color: '#345486',
+                        borderRadius: '8px',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                      }}
+                    >
+                      {conversation.title}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="messages-area">
             {messages.map((message, index) => (
