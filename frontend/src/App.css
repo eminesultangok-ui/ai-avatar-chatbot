@@ -503,3 +503,92 @@ button {
     max-width: 88%;
   }
 }
+
+.view-mode-switch {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid #3d3d3d;
+  border-radius: 10px;
+  background: #292929;
+}
+
+.view-mode-switch button {
+  border: none;
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: transparent;
+  color: #999999;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.view-mode-switch button.selected {
+  background: #4d6fd0;
+  color: white;
+}
+
+.video-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  min-height: 290px;
+  padding: 24px;
+  border-bottom: 1px solid #303030;
+  background: #1c1c1c;
+}
+
+.large-avatar {
+  width: 240px;
+  height: 240px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #292929;
+}
+
+.large-avatar canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.video-info h2 {
+  margin: 0 0 8px;
+  color: #ffffff;
+}
+
+.video-info p {
+  margin: 0 0 18px;
+  color: #999999;
+}
+
+.video-talk-button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 9px;
+  background: #4d6fd0;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.video-talk-button:hover {
+  background: #6382dc;
+}
+
+@media (max-width: 700px) {
+  .view-mode-switch button {
+    padding: 7px;
+    font-size: 11px;
+  }
+
+  .video-stage {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .large-avatar {
+    width: 190px;
+    height: 190px;
+  }
+}

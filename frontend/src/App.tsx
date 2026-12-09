@@ -20,6 +20,8 @@ type Language =
   | 'Spanish'
   | 'Hindi'
 
+type ViewMode = 'chat' | 'video'
+
 type LanguageOption = {
   value: Language
   label: string
@@ -127,15 +129,6 @@ function createChatTitle(message: string) {
     return 'Topic explanation'
   }
 
-  if (
-    text.includes('learn') ||
-    text.includes('study') ||
-    text.includes('öğren') ||
-    text.includes('ders')
-  ) {
-    return 'Learning support'
-  }
-
   const words = message
     .replace(/[?.!,]/g, '')
     .split(/\s+/)
@@ -174,6 +167,8 @@ function App() {
   const [isListening, setIsListening] = useState(false)
   const [language, setLanguage] =
     useState<Language>('English')
+  const [viewMode, setViewMode] =
+    useState<ViewMode>('chat')
 
   const recognitionRef =
     useRef<SpeechRecognitionInstance | null>(null)
@@ -439,11 +434,7 @@ function App() {
   const deleteConversation = (
     conversationId: number
   ) => {
-    const confirmed = window.confirm(
-      'Delete this conversation?'
-    )
-
-    if (!confirmed) {
+    if (!window.confirm('Delete this conversation?')) {
       return
     }
 
@@ -459,6 +450,7 @@ function App() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <div className="brand-icon">A</div>
+
           <div>
             <h1>Ava</h1>
             <span>AI Assistant</span>
@@ -507,7 +499,6 @@ function App() {
                         conversation.id
                       )
                     }
-                    title="Rename"
                   >
                     ⋯
                   </button>
@@ -518,7 +509,6 @@ function App() {
                         conversation.id
                       )
                     }
-                    title="Delete"
                   >
                     ×
                   </button>
@@ -565,27 +555,71 @@ function App() {
             <p>General AI Assistant</p>
           </div>
 
-          <div className="header-status">
-            <span className="online-dot" />
-            Secure chat
+          <div className="view-mode-switch">
+            <button
+              className={
+                viewMode === 'chat' ? 'selected' : ''
+              }
+              onClick={() => setViewMode('chat')}
+            >
+              💬 Text chat
+            </button>
+
+            <button
+              className={
+                viewMode === 'video' ? 'selected' : ''
+              }
+              onClick={() => setViewMode('video')}
+            >
+              🎥 Video chat
+            </button>
           </div>
         </header>
 
-        <div className="avatar-strip">
-          <div className="mini-avatar">
-            <Avatar3D
-              isSpeaking={isSpeaking || isThinking}
-            />
-          </div>
+        {viewMode === 'video' && (
+          <section className="video-stage">
+            <div className="large-avatar">
+              <Avatar3D
+                isSpeaking={isSpeaking || isThinking}
+              />
+            </div>
 
-          <div>
-            <strong>Ava is ready to help</strong>
-            <p>
-              Ask questions, write, plan, learn or explore
-              ideas.
-            </p>
+            <div className="video-info">
+              <h2>Ava is ready</h2>
+              <p>
+                Speak naturally with your visual AI
+                assistant.
+              </p>
+
+              <button
+                className="video-talk-button"
+                onClick={startListening}
+              >
+                {isListening
+                  ? '⏹ Stop listening'
+                  : '🎙 Talk to Ava'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {viewMode === 'chat' && (
+          <div className="avatar-strip">
+            <div className="mini-avatar">
+              <Avatar3D
+                isSpeaking={isSpeaking || isThinking}
+              />
+            </div>
+
+            <div>
+              <strong>Ava is ready to help</strong>
+              <p>
+                Ask questions, write, plan, learn or explore
+                ideas.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         <section className="messages-area">
           {messages.map((message, index) => (
@@ -664,7 +698,6 @@ function App() {
               className={`voice-button ${isListening ? 'active' : ''
                 }`}
               onClick={startListening}
-              title="Voice input"
             >
               {isListening ? '■' : '🎙'}
             </button>
